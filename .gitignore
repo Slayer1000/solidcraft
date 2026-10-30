@@ -47,3 +47,5 @@ mutants.out*/
 /crates/kernel/embedded/
 /crates/mcp/embedded/
 /crates/ui-egui/embedded/
+# CMM postprocessors are separate programs, built and kept outside this repository
+/post/

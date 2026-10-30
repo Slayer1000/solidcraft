@@ -32,6 +32,7 @@ mod cell_grid;
 pub(crate) mod clearance;
 mod clipboard;
 mod clipboard_foreign;
+mod cmm;
 mod compare;
 mod compare_picture;
 #[cfg(test)]
@@ -824,6 +825,7 @@ fn gather_command_specs() -> Vec<&'static CommandSpec> {
     v.extend(drawing_ui::COMMANDS.iter());
     v.extend(render::COMMANDS.iter());
     v.extend(render_ui::COMMANDS.iter());
+    v.extend(cmm::COMMANDS.iter());
     v
 }
 

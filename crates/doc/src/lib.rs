@@ -23,6 +23,7 @@ pub use clipboard::ClonePlacements;
 pub use clipboard::clone_expression;
 pub use clipboard::remap_topology;
 pub use clipboard::remap_topology_faces;
+pub mod cmm;
 pub mod component_color;
 mod component_removal;
 pub use component_removal::RemovedTree;

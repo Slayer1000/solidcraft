@@ -185,7 +185,10 @@ impl Product {
         let render = crate::render_workspace::active(app);
         match self {
             Self::Browser => !render && !crate::render_ui::focused(app),
-            Self::History => !render && !crate::drawing_workspace::active(app) && !app.preferences.history_in_browser,
+            // The CMM workspace hides History, like Render.
+            Self::History => {
+                !render && !crate::drawing_workspace::active(app) && !crate::cmm_workspace::active(app) && !app.preferences.history_in_browser
+            }
             Self::Timeline2d => false,
             Self::Assistant => crate::agent_chat::shown(app) && !app.preferences.agent_chat_popped,
             Self::RenderBrowser | Self::RenderLibrary | Self::RenderInspector | Self::RenderShots => render && !crate::render_ui::focused(app),

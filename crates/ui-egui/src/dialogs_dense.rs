@@ -102,6 +102,7 @@ pub(super) fn command(kind: &Kind) -> Option<&'static str> {
             _ => k.simple_metadata().map(|(command, _)| command),
         },
         Kind::Frame(_) => Some("frame.member"),
+        Kind::Cmm(k) => Some(k.command()),
         Kind::EndCap(_) => Some("frame.end_cap"),
         Kind::Dogbone(_) => Some("solid.dogbone"),
         Kind::TabSlot(_) => Some("solid.tab_slot"),
@@ -1865,6 +1866,7 @@ fn additional_rows(app: &mut SolveApp, d: &mut Dialog, ui: &mut egui::Ui) -> boo
         }
         Kind::Plastic(k) => enter |= crate::dialogs_plastic::rows(app, ui, k, &d.inputs),
         Kind::Frame(_) => enter |= crate::dialogs_frame::rows(app, ui, d),
+        Kind::Cmm(k) => enter |= crate::dialogs_cmm::rows(app, ui, k, &mut d.inputs, &mut d.active, &mut d.extra),
         Kind::EndCap(k) => enter |= crate::dialogs_end_cap::rows(app, ui, k, &d.inputs),
         Kind::Dogbone(k) => enter |= crate::dialogs_dogbone::rows(app, ui, k, &mut d.extra),
         Kind::Pulley(k) => enter |= crate::dialogs_pulley::rows(app, ui, k),

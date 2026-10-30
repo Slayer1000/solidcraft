@@ -135,6 +135,13 @@ pub enum Target {
     NamedView {
         name: String,
     },
+    /// The CMM Plan folder (`what`: plan), a setup (setup, probe, alignment, characteristics) or
+    /// a characteristic.
+    Cmm {
+        what: String,
+        setup: Option<u64>,
+        characteristic: Option<u64>,
+    },
     /// A canvas (reference image).
     Canvas {
         id: u64,
@@ -743,11 +750,12 @@ pub fn items(app: &SolveApp, target: &Target) -> Vec<Item> {
         Target::Workspace => {
             let rendering = crate::render_workspace::active(app);
             let drawing = crate::drawing_workspace::active(app) || crate::workspace::sheet_scope(app);
+            let cmm = crate::cmm_workspace::active(app);
             // Design, then Drawing (the owner's order), then Render: the workspaces there are. Ones still
-            // to come aren't listed.
+            // to come aren't listed. CMM (private) comes after the built-in ones.
             let plugin = crate::plugin_workspaces::active_id(app).is_some();
             let mut items = vec![
-                act("ui.workspace.design", "Design", "ws_design").with(json!({"workspace":"design"})).key(if rendering || drawing || plugin {
+                act("ui.workspace.design", "Design", "ws_design").with(json!({"workspace":"design"})).key(if rendering || drawing || plugin || cmm {
                     ""
                 } else {
                     "current"
@@ -767,6 +775,10 @@ pub fn items(app: &SolveApp, target: &Target) -> Vec<Item> {
                         crate::render_workspace::entry_open(app)
                     },
                 ),
+                act("ui.workspace.cmm", "CMM", "measure")
+                    .with(json!({"workspace":"cmm"}))
+                    .key(if cmm { "current" } else { "" })
+                    .on(cmm || (app.session.active_sketch.is_none() && app.tool.is_none() && app.dialog.is_none() && !app.file_load.busy())),
             ];
             items.extend(crate::plugin_workspaces::switcher_items(app));
             items
@@ -851,6 +863,7 @@ pub fn items(app: &SolveApp, target: &Target) -> Vec<Item> {
                 })
                 .collect()
         }
+        Target::Cmm { what, setup, characteristic } => crate::browser::cmm_items(app, what, *setup, *characteristic),
     };
     if !crate::render_workspace::active(app) {
         v.extend(crate::browser::folded_folder_items(app, target));
@@ -3045,7 +3058,7 @@ pub fn run_item(app: &mut SolveApp, item: &Item, at: Pos2) {
                 app.set_status(e, true);
             }
         }
-        id if matches!(id, "ui.workspace" | "ui.workspace.design" | "ui.workspace.render" | "ui.workspace.drawing")
+        id if matches!(id, "ui.workspace" | "ui.workspace.design" | "ui.workspace.render" | "ui.workspace.drawing" | "ui.workspace.cmm")
             || id.starts_with("ui.workspace.plugin:") =>
         {
             let result = p.get("workspace").and_then(Value::as_str).map_or(Ok(()), |workspace| crate::workspace::enter(app, workspace));
@@ -3053,6 +3066,7 @@ pub fn run_item(app: &mut SolveApp, item: &Item, at: Pos2) {
                 app.set_status(error, true);
             }
         }
+        id if id.starts_with("ui.cmm") => crate::browser::cmm_action(app, id, &p),
         "ui.findJoint" => {
             if let Some(id) = id_of(&p, "joint") {
                 crate::dialogs_assembly::find_joint(app, id);
@@ -3872,6 +3886,7 @@ pub fn check_target(app: &SolveApp, target: &Target) -> Result<(), String> {
         Target::OriginAxis { name } => ["X", "Y", "Z"].contains(&name.as_str()),
         Target::OriginPoint { name } => name == "O" || solidcraft_engine::origins::item(name).is_some_and(|(_, item)| item == "O"),
         Target::Component { id } => component(*id),
+        Target::Cmm { setup, .. } => setup.is_none_or(|id| doc.cmm.setups.iter().any(|s| s.id == id)),
         Target::Occurrence { path } => app.session.occurrence_placement(path).is_ok(),
         // The scope is the row it is under: the component's own, or one of its placements.
         Target::Group { id, scope } => doc.browser_groups.iter().any(|g| g.id == *id && crate::browser::scope_shows(app, scope, g.component)),
@@ -4149,6 +4164,7 @@ fn workspace_style(item: &Item) -> Option<WorkspaceStyle> {
         "Design" => ("design", "ui.workspace_design_description", "ui.workspace_design_tabs", None),
         "Render" => ("render", "ui.workspace_render_description", "ui.workspace_render_tabs", Some(solidcraft_theme::AccentRamp::Render)),
         "Drawing" => ("drawing", "ui.workspace_drawing_description", "ui.workspace_drawing_tabs", None),
+        "CMM" => ("cmm", "ui.workspace_cmm_description", "ui.workspace_cmm_tabs", None),
         _ => return None,
     };
     Some(WorkspaceStyle { slug, description, tabs, ramp })
@@ -5646,8 +5662,8 @@ mod workspace_menu_tests {
         h.call("ui.resize", json!({"width":1200,"height":1000}));
         h.step(&json!({"click":{"handle":"ribbon:workspace"}})).unwrap();
         let opener = rect_of("ribbon:workspace").unwrap();
-        // Design, Drawing (the owner's order), Render: no planned workspaces are listed.
-        let rows: Vec<_> = ["design", "drawing", "render"].iter().map(|slug| rect_of(&format!("workspace:menu:{slug}")).unwrap()).collect();
+        // Design, Drawing (the owner's order), Render, then CMM: no planned workspaces are listed.
+        let rows: Vec<_> = ["design", "drawing", "render", "cmm"].iter().map(|slug| rect_of(&format!("workspace:menu:{slug}")).unwrap()).collect();
         assert!(rows.windows(2).all(|pair| pair[0].bottom() <= pair[1].top()));
         assert!(rows[0].top() > opener.bottom());
         let menu = Menu::level_rect(&h.ctx, egui::Id::unique("sc_context_menu"), 0).unwrap();
@@ -5656,7 +5672,8 @@ mod workspace_menu_tests {
         // Each workspace is a large row with its description and tabs, not a compact list row.
         let large = crate::ui_kit::ItemDetail::row_height(2);
         assert!(rows.iter().all(|row| (row.height() - large).abs() <= 0.5), "workspace rows are large rows: {rows:?}");
-        assert_eq!(items(&h.app, &Target::Workspace).len(), 3, "only the workspaces there are");
+        // Design, Drawing, Render and the private CMM workspace.
+        assert_eq!(items(&h.app, &Target::Workspace).len(), 4, "only the workspaces there are");
         assert!(rect_of("workspace:menu:animation").is_none(), "a planned workspace has no row");
         h.step(&json!({"click":{"handle":"workspace:menu:render"}})).unwrap();
         assert!(crate::render_workspace::active(&h.app));

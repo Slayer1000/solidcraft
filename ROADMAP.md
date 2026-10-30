@@ -52,6 +52,22 @@ reaches the app only when that branch merges. They are rough, not a promise.
 Features are not tied to a release or a date. Work lands in the daily releases as it is finished.
 Anything without a milestone, such as bug fixes, is not a feature and is not listed here.
 
+## Coordinate measuring (CMM workspace)
+
+- Measuring plans on the model, saved with the design: setups with probe system and 3-2-1
+  alignment, circle, cylinder and plane measurements with their probing strategies, distances,
+  angles and point groups on any surface; probes drawn at the probing points from a local probe
+  table ([docs/cmm.md](docs/cmm.md)).
+- Output through postprocessors, as CAM does: each setup becomes a neutral CMM program
+  (`crates/inspection`) that a post outside this repository turns into one measuring software's
+  plan; NC programs per setup choose post, settings and characteristics, and write the CAD model
+  as STEP in the plan's base system and a setup sheet (PDF) for the operator.
+- Results read back through the same post: probed points coloured by deviation on the part,
+  characteristics in the browser. How to write a post, with an example:
+  [docs/cmm-postprocessors.md](docs/cmm-postprocessors.md).
+- Next: inclined bores and planes as measured elements, form and position tolerances, approach
+  paths checked against the probe's geometry.
+
 ## How releases work
 
 - Releases ship daily, as numbered versions (v0.22.0, v0.22.1) with nightly pre-releases in

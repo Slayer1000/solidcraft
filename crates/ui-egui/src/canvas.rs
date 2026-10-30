@@ -499,6 +499,7 @@ pub fn show(app: &mut SolveApp, ui: &mut egui::Ui, painter: &egui::Painter, proj
     if app.applying.is_some() {
         return;
     }
+    crate::cmm_workspace::overlay(app, painter, proj);
     quick_measure_paths(app, ui, painter, proj);
     let Some(mut d) = app.dialog.take() else { return };
     own_box_drag(ui.ctx(), d.opened);

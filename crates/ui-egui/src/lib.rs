@@ -41,6 +41,7 @@ mod brush_3d;
 pub mod canvas;
 mod card_resize;
 pub mod cli_link;
+pub mod cmm_workspace;
 #[cfg(test)]
 mod colour_tokens_tests;
 #[cfg(test)]
@@ -72,6 +73,7 @@ pub mod dialogs_appearance;
 pub mod dialogs_assembly;
 pub mod dialogs_capture;
 pub mod dialogs_cell_grid;
+pub mod dialogs_cmm;
 pub mod dialogs_combine;
 pub mod dialogs_constrain;
 pub mod dialogs_coupling;
@@ -955,6 +957,8 @@ pub struct SolveApp {
     pub design_report: Option<design_report::DesignReport>,
     /// The Bill of Materials window, when open.
     pub bom: Option<bom_panel::BomPanel>,
+    /// The CMM workspace (its plans as the tree shows them).
+    pub cmm: cmm_workspace::State,
     material_card_review: Option<material_card_review::ReviewWindow>,
     /// Context menus, rename box and Properties window.
     pub menu: context_menu::MenuState,
@@ -1416,6 +1420,7 @@ impl SolveApp {
             sketch_report: None,
             design_report: None,
             bom: None,
+            cmm: Default::default(),
             material_card_review: None,
             menu: context_menu::MenuState::default(),
             gesture: mouse_gesture::State::default(),
@@ -3528,6 +3533,14 @@ impl SolveApp {
             }
             return;
         }
+        if id == "cmm.export" {
+            cmm_workspace::export(self, None);
+            return;
+        }
+        if id == "cmm.results" {
+            cmm_workspace::load_results(self, None, None);
+            return;
+        }
         // Inspect → Measure → Properties: the window, not a reply nobody sees (#8095).
         if matches!(id, "component.properties" | "occurrence.properties") {
             design_properties::open_selected(self);
@@ -5514,6 +5527,8 @@ impl SolveApp {
                 &self.preferences.ui_font,
             );
         }
+        // the CMM texts that leave the app (element names, setup sheet) follow the interface
+        solidcraft_engine::inspection_text::set_language(&self.preferences.language);
         solidcraft_ui_text::scope(&self.preferences.language)
     }
 

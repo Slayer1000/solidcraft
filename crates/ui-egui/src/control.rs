@@ -1288,7 +1288,7 @@ fn ui_workspace(app: &mut SolveApp, q: params::WorkspaceParams) -> Outcome {
     ok(json!({"workspace":current_workspace(app)}))
 }
 
-/// The workspace shown, including namespaced plugin workspaces.
+/// The workspace shown (drawing, render, cmm, design), including namespaced plugin workspaces.
 fn current_workspace(app: &SolveApp) -> &str {
     if let Some(id) = crate::plugin_workspaces::active_id(app) {
         id
@@ -1296,6 +1296,8 @@ fn current_workspace(app: &SolveApp) -> &str {
         "drawing"
     } else if crate::render_workspace::active(app) {
         "render"
+    } else if crate::cmm_workspace::active(app) {
+        "cmm"
     } else {
         "design"
     }

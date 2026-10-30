@@ -54,6 +54,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("ui-text-macros", Class::Standalone),
     // the 3Dconnexion driver's client API on macOS (no workspace dependencies)
     ("3dx-client", Class::Standalone),
+    // the neutral CMM program and results for measuring-machine postprocessors (no workspace dependencies)
+    ("inspection", Class::Standalone),
     // the profiler: timed spans for every layer, the kernel's calls to commands (no workspace dependencies)
     ("profile", Class::Standalone),
     // a saved design's picture and summary for file browsers, read without the kernel (no workspace dependencies)

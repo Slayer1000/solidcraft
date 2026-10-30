@@ -22,8 +22,10 @@ mod occurrence_gizmo_tests;
 #[path = "browser_model.rs"]
 mod model;
 
+mod cmm;
 mod features;
 mod point_clouds;
+pub(crate) use cmm::{cmm_action, cmm_items};
 pub use point_clouds::CloudPanel;
 pub(crate) use point_clouds::point_cloud_tracks;
 
@@ -2180,6 +2182,7 @@ fn component_rows_inner(
         if !searching {
             point_clouds::rows(app, rows, d, acts);
             analysis_rows(app, rows, d, acts);
+            cmm::rows(app, rows, d, acts);
         }
     }
     for (slot, folder) in root.folders.iter_mut().zip(["bodies", "sketches", "construction"]) {
