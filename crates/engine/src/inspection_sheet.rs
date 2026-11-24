@@ -377,7 +377,7 @@ fn camera_for(bbox: &solidcraft_geom::Aabb3, back: Vec3, aspect: f64) -> Camera 
 fn picture(s: &Session, cam: &Camera, faces: &[(&insp::FaceRef, bool)], aspect: f64) -> Result<(Vec<u8>, usize, usize, f64), String> {
     let model = s.world_state().map_err(|e| e.to_string())?;
     let guides = crate::view::Guides { grid: false, axes: false };
-    let mut scene = crate::view::scene_with_guides(s, cam, None, guides).map_err(|e| e.to_string())?;
+    let mut scene = crate::view::scene_with_guides(s, cam, &[], guides).map_err(|e| e.to_string())?;
     scene.background = Some((Rgb(250, 251, 253), Rgb(232, 236, 242)));
     // colour the faces: every B-rep face of their surface patch (both halves of a cylinder)
     let mut by_body: BTreeMap<String, Vec<(u32, Rgb)>> = BTreeMap::new();

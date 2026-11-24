@@ -32,7 +32,7 @@ fn target(what: &str, setup: Option<u64>, characteristic: Option<u64>) -> Target
     Target::Cmm { what: what.into(), setup, characteristic }
 }
 
-pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &mut Actions) {
+pub(super) fn rows(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, acts: &mut Actions) {
     // In Design the folder shows once there is a plan; the CMM workspace always shows it.
     if app.session.doc.cmm.is_empty() && !crate::cmm_workspace::active(app) {
         return;
@@ -40,7 +40,8 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
     let summary = crate::cmm_workspace::summary(app);
     let key = "cmm";
     let open = is_open(app, key, true);
-    let r = draw_row(ui, ui.scope_id().with(key), &Row { depth, fold: Some(open), icon: "folder", label: "CMM Plan", ..Default::default() });
+    let r =
+        node_row(rows, Spec { key, ..Default::default() }, Row { depth, fold: Some(open), icon: "folder", label: "CMM Plan", ..Default::default() });
     if r.fold || r.clicked {
         toggle(app, key, true);
     }
@@ -55,10 +56,10 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
     }
     let setups = summary["setups"].as_array().cloned().unwrap_or_default();
     if setups.is_empty() {
-        let r = draw_row(
-            ui,
-            ui.scope_id().with("cmm_empty"),
-            &Row { depth: depth + 1, icon: "new", label: "New Setup", dim: true, ..Default::default() },
+        let r = node_row(
+            rows,
+            Spec { key: "cmm_empty", ..Default::default() },
+            Row { depth: depth + 1, icon: "new", label: "New Setup", dim: true, ..Default::default() },
         );
         if r.clicked || r.double {
             app.start("cmm.setup");
@@ -71,10 +72,10 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
         let active = st["active"] == true;
         let skey = format!("cmm:{id}");
         let sopen = is_open(app, &skey, true);
-        let r = draw_row(
-            ui,
-            ui.scope_id().with(&skey),
-            &Row { depth: depth + 1, fold: Some(sopen), radio: Some(active), icon: "folder", label: &name, name: true, ..Default::default() },
+        let r = node_row(
+            rows,
+            Spec { key: &skey, ..Default::default() },
+            Row { depth: depth + 1, fold: Some(sopen), radio: Some(active), icon: "folder", label: &name, name: true, ..Default::default() },
         );
         if r.fold || r.clicked {
             toggle(app, &skey, true);
@@ -103,10 +104,10 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
         };
         let safety = st["safety_plane"].as_str().map(|s| format!(" · SP {}", s.to_uppercase())).unwrap_or_default();
         let label = format!("{}: {probe}{dims}{safety}", solidcraft_ui_text::tr_label("Probe System"));
-        let r = draw_row(
-            ui,
-            ui.scope_id().with((&skey, "probe")),
-            &Row { depth: depth + 2, icon: "settings", label: &label, name: true, ..Default::default() },
+        let r = node_row(
+            rows,
+            Spec { key: &format!("{skey}/probe"), ..Default::default() },
+            Row { depth: depth + 2, icon: "settings", label: &label, name: true, ..Default::default() },
         );
         if r.double {
             crate::dialogs_cmm::edit(app, id, "setup", None);
@@ -124,10 +125,10 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
         let elements = st["alignment"]["elements"].as_array().cloned().unwrap_or_default();
         let akey = format!("cmm:{id}:alignment");
         let aopen = is_open(app, &akey, true);
-        let r = draw_row(
-            ui,
-            ui.scope_id().with((&skey, "alignment")),
-            &Row {
+        let r = node_row(
+            rows,
+            Spec { key: &format!("{skey}/alignment"), ..Default::default() },
+            Row {
                 depth: depth + 2,
                 fold: (!elements.is_empty()).then_some(aopen),
                 icon: "origin",
@@ -140,6 +141,7 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
         if let Some(rect) = r.rect
             && let Some(problem) = st["alignment"]["problem"].as_str()
         {
+            let ui = rows.ui();
             ui.interact(rect, ui.scope_id().with((&skey, "alignment_tip")), Sense::hover()).on_hover_text(problem);
         }
         if r.fold {
@@ -161,10 +163,10 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
                     e["strategy"].as_str().unwrap_or_default()
                 );
                 let command = e["command"].as_str().unwrap_or_default();
-                let r = draw_row(
-                    ui,
-                    ui.scope_id().with((&akey, i)),
-                    &Row { depth: depth + 3, icon: kind_icon(command), label: &label, name: true, ..Default::default() },
+                let r = node_row(
+                    rows,
+                    Spec { key: &format!("{akey}/{i}"), ..Default::default() },
+                    Row { depth: depth + 3, icon: kind_icon(command), label: &label, name: true, ..Default::default() },
                 );
                 if let Some(rect) = r.rect {
                     let tip = if e["characteristic"].is_u64() {
@@ -172,6 +174,7 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
                     } else {
                         solidcraft_ui_text::tr_label("Measured with the default strategy (double-click to set your own)")
                     };
+                    let ui = rows.ui();
                     ui.interact(rect, ui.scope_id().with((&akey, i, "tip")), Sense::hover()).on_hover_text(tip);
                 }
                 if r.clicked {
@@ -198,10 +201,10 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
         let pkey = format!("cmm:{id}:plan");
         let popen = is_open(app, &pkey, true);
         let chars = st["characteristics"].as_array().cloned().unwrap_or_default();
-        let r = draw_row(
-            ui,
-            ui.scope_id().with(&pkey),
-            &Row { depth: depth + 2, fold: Some(popen), icon: "folder", label: "Inspection Plan", ..Default::default() },
+        let r = node_row(
+            rows,
+            Spec { key: &pkey, ..Default::default() },
+            Row { depth: depth + 2, fold: Some(popen), icon: "folder", label: "Inspection Plan", ..Default::default() },
         );
         if r.fold || r.clicked {
             toggle(app, &pkey, true);
@@ -221,10 +224,10 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
                 None => format!("{name} · ⚠ {}", c["error"].as_str().unwrap_or_default()),
             };
             let error = c["error"].is_string();
-            let r = draw_row(
-                ui,
-                ui.scope_id().with(("cmm_char", cid)),
-                &Row {
+            let r = node_row(
+                rows,
+                Spec { key: &format!("cmm_char:{cid}"), ..Default::default() },
+                Row {
                     depth: depth + 3,
                     icon: kind_icon(c["command"].as_str().unwrap_or_default()),
                     label: &label,
@@ -235,6 +238,7 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
             );
             if let Some(rect) = r.rect {
                 let kind = solidcraft_ui_text::tr_label(c["kind"].as_str().unwrap_or_default()).to_string();
+                let ui = rows.ui();
                 ui.interact(rect, ui.scope_id().with(("cmm_char_tip", cid)), Sense::hover()).on_hover_text(kind);
             }
             if r.clicked {
@@ -250,7 +254,7 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
             }
         }
         // the measurement results loaded for this setup: one row per characteristic
-        result_rows(app, ui, depth + 2, id, acts);
+        result_rows(app, rows, depth + 2, id, acts);
         // NC programs: shown once the setup has one (Create Inspection Plan makes the first)
         let programs = st["programs"].as_array().cloned().unwrap_or_default();
         if programs.is_empty() {
@@ -258,10 +262,10 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
         }
         let nkey = format!("cmm:{id}:nc");
         let nopen = is_open(app, &nkey, true);
-        let r = draw_row(
-            ui,
-            ui.scope_id().with(&nkey),
-            &Row { depth: depth + 2, fold: Some(nopen), icon: "folder", label: "NC Programs", ..Default::default() },
+        let r = node_row(
+            rows,
+            Spec { key: &nkey, ..Default::default() },
+            Row { depth: depth + 2, fold: Some(nopen), icon: "folder", label: "NC Programs", ..Default::default() },
         );
         if r.fold || r.clicked {
             toggle(app, &nkey, true);
@@ -278,13 +282,14 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
                 nc["outputs"].as_str().unwrap_or_default(),
                 solidcraft_ui_text::tr_label("characteristics")
             );
-            let r = draw_row(
-                ui,
-                ui.scope_id().with(("cmm_nc", nid)),
-                &Row { depth: depth + 3, icon: "export", label: &label, name: true, ..Default::default() },
+            let r = node_row(
+                rows,
+                Spec { key: &format!("cmm_nc:{nid}"), ..Default::default() },
+                Row { depth: depth + 3, icon: "export", label: &label, name: true, ..Default::default() },
             );
             if let Some(rect) = r.rect {
                 let tip = format!("{} → {}", nc["plan"].as_str().unwrap_or_default(), nc["output_used"].as_str().unwrap_or_default());
+                let ui = rows.ui();
                 ui.interact(rect, ui.scope_id().with(("cmm_nc_tip", nid)), Sense::hover()).on_hover_text(tip);
             }
             if r.double {
@@ -299,7 +304,7 @@ pub(super) fn rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, acts: &m
 
 /// The loaded measurement results of setup `id`: a folder with how many characteristics are in
 /// and out of tolerance, and per characteristic its actual value and deviation (red: out).
-fn result_rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, id: u64, acts: &mut Actions) {
+fn result_rows(app: &mut SolveApp, rows: &mut Rows<'_>, depth: usize, id: u64, acts: &mut Actions) {
     let Some(r) = app.session.cmm_results.as_ref().filter(|r| r.setup == id) else { return };
     let t = solidcraft_theme::Tokens::get();
     let (inside, out) = r.counts();
@@ -315,10 +320,10 @@ fn result_rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, id: u64, act
     );
     let key = format!("cmm:{id}:results");
     let open = is_open(app, &key, true);
-    let r = draw_row(
-        ui,
-        ui.scope_id().with(&key),
-        &Row { depth, fold: Some(open), icon: "import", label: &label, name: true, color: (out > 0).then_some(t.form_error), ..Default::default() },
+    let r = node_row(
+        rows,
+        Spec { key: &key, ..Default::default() },
+        Row { depth, fold: Some(open), icon: "import", label: &label, name: true, color: (out > 0).then_some(t.form_error), ..Default::default() },
     );
     if r.fold || r.clicked {
         toggle(app, &key, true);
@@ -335,10 +340,10 @@ fn result_rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, id: u64, act
         let delta = if c.nominal.abs() > 1e-12 { format!(" (Δ {:+.4})", c.actual - c.nominal) } else { String::new() };
         let label = format!("{:.4}{unit}{delta} · {}", c.actual, c.name);
         let focused = app.cmm.focus_result.as_deref() == Some(c.name.as_str());
-        let r = draw_row(
-            ui,
-            ui.scope_id().with(("cmm_result", id, &c.name)),
-            &Row {
+        let r = node_row(
+            rows,
+            Spec { key: &format!("cmm_result:{id}:{}", c.name), ..Default::default() },
+            Row {
                 depth: depth + 1,
                 icon: "point",
                 label: &label,
@@ -363,6 +368,7 @@ fn result_rows(app: &mut SolveApp, ui: &mut egui::Ui, depth: usize, id: u64, act
                 c.upper,
                 c.lower
             );
+            let ui = rows.ui();
             ui.interact(rect, ui.scope_id().with(("cmm_result_tip", id, &c.name)), Sense::hover()).on_hover_text(tip);
         }
         if r.clicked {

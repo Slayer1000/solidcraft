@@ -849,8 +849,7 @@ pub fn rows(
             if app.services.pick_folder.is_some()
                 && ui_kit::row(ui, "", |ui| ui_kit::button(ui, solidcraft_ui_text::tr_label("Choose folder…"), ui_kit::Button::Normal)).clicked()
             {
-                let title = solidcraft_ui_text::tr_label("Output Folder").to_string();
-                app.pick_folder(&title, |app, path| {
+                app.pick_folder(|app, path| {
                     if let Some(path) = path
                         && let Some(d) = app.dialog.as_mut()
                         && let Kind::Cmm(Km::Nc { output_dir, .. }) = &mut d.kind
