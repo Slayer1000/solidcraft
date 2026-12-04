@@ -396,7 +396,7 @@ fn picture(s: &Session, cam: &Camera, faces: &[(&insp::FaceRef, bool)], aspect: 
         let Some(colours) = by_body.get(&body.name) else { continue };
         let mesh = body.mesh();
         for sm in scene.meshes.iter_mut().filter(|m| std::sync::Arc::ptr_eq(&m.mesh, &mesh)) {
-            sm.face_colors.extend(colours.iter().copied());
+            sm.face_colors.extend(colours.iter().map(|&(face, colour)| (face, colour, None)));
         }
     }
     let h = ((PX_WIDTH as f64 / aspect.clamp(0.5, 3.0)).round() as usize).clamp(200, 2000);

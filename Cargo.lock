@@ -6359,6 +6359,7 @@ dependencies = [
  "solidcraft-dynamics",
  "solidcraft-geom",
  "solidcraft-icon-svg",
+ "solidcraft-inspection",
  "solidcraft-io",
  "solidcraft-kernel",
  "solidcraft-panel-layout",
@@ -6446,6 +6447,14 @@ name = "solidcraft-icon-svg"
 version = "0.54.0"
 dependencies = [
  "tiny-skia",
+]
+
+[[package]]
+name = "solidcraft-inspection"
+version = "0.54.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
